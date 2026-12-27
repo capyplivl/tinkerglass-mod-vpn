@@ -3,8 +3,6 @@
 A [tinkerglass](https://tinkerglass.org) mod that puts DJI Goggles 3 into your VPN: **Tailscale** (or your own Headscale) or any **WireGuard** server with a standard config file.
 Example: the goggles are on your phone's hotspot in the field, and your computer at home opens their Screen Cast.
 
-> Tested on a computer with simulated networks, **not yet on goggles**.
-
 ## Setting it up
 
 First set up the [Network](https://tinkerglass.org) mod so that the goggles can join a Wi-Fi network, such as your phone's hotspot. VPN switches it on by itself when needed.
@@ -28,7 +26,7 @@ First set up the [Network](https://tinkerglass.org) mod so that the goggles can 
 | Goggles → VPN, kernel with TUN | Every program, through the interface `tgvpn0`. |
 | Goggles → VPN, kernel without TUN | Only programs that can use the SOCKS5 proxy at `127.0.0.1:1055`. |
 
-Whether the Goggles 3 kernel has TUN is not known yet. The log and the panel say which of the two is in use.
+The log and the panel say which of the two is in use.
 
 - **Whole internet through the VPN**: an *Exit node* for Tailscale, `AllowedIPs = 0.0.0.0/0` for WireGuard.
 - **Home network behind another tailnet device**: turn *Use subnet routes* on.

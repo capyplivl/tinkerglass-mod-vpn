@@ -4,9 +4,9 @@
   "sdk": "^1.6.0",
   "id": "vpn",
   "name": "VPN",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "summary": "The goggles in your tailnet or behind your WireGuard server, over your phone's hotspot.",
-  "description": "Connects the goggles to a VPN over the Wi-Fi network that the Network mod joins, for example your phone's hotspot. Tailscale: log in with your phone by scanning a code on the goggles, and they show up in your tailnet. WireGuard: paste a standard config file in the web app. Devices on the VPN reach what the goggles offer on Wi-Fi, such as Screen Cast, from anywhere; programs on the goggles reach the VPN through its network interface where the kernel has TUN, otherwise through a SOCKS5 proxy on 127.0.0.1:1055. Not yet tested on goggles.",
+  "description": "Connects the goggles to a VPN over the Wi-Fi network that the Network mod joins, for example your phone's hotspot. Tailscale: log in with your phone by scanning a code on the goggles, and they show up in your tailnet. WireGuard: paste a standard config file in the web app. Devices on the VPN reach what the goggles offer on Wi-Fi, such as Screen Cast, from anywhere; programs on the goggles reach the VPN through its network interface where the kernel has TUN, otherwise through a SOCKS5 proxy on 127.0.0.1:1055.",
   "authors": [{ "name": "capyplivl", "github": "https://github.com/capyplivl" }],
   "license": "AGPL-3.0-or-later",
   "links": {
@@ -15,7 +15,7 @@
   },
   "platforms": { "zv902": "1.0.1600" },
   "requires": { "network": "^0.3.0", "core.display": "^1.1.0" },
-  "maturity": "alpha",
+  "maturity": "beta",
   "default": false,
   "capabilities": [
     "connects the goggles to the internet through the Wi-Fi network they joined, for the VPN",
