@@ -1,0 +1,58 @@
+{
+  "$schema": "https://tinkerglass.org/contract/mod.schema.json",
+  "schema": 3,
+  "sdk": "^1.6.0",
+  "id": "vpn",
+  "name": "VPN",
+  "version": "0.1.0",
+  "summary": "The goggles in your tailnet or behind your WireGuard server, over your phone's hotspot.",
+  "description": "Connects the goggles to a VPN over the Wi-Fi network that the Network mod joins, for example your phone's hotspot. Tailscale: log in with your phone by scanning a code on the goggles, and they show up in your tailnet. WireGuard: paste a standard config file in the web app. Devices on the VPN reach what the goggles offer on Wi-Fi, such as Screen Cast, from anywhere; programs on the goggles reach the VPN through its network interface where the kernel has TUN, otherwise through a SOCKS5 proxy on 127.0.0.1:1055. Not yet tested on goggles.",
+  "authors": [{ "name": "capyplivl", "github": "https://github.com/capyplivl" }],
+  "license": "AGPL-3.0-or-later",
+  "links": {
+    "source": "https://github.com/capyplivl/tinkerglass-mod-vpn",
+    "issues": "https://github.com/capyplivl/tinkerglass-mod-vpn/issues"
+  },
+  "platforms": { "zv902": "1.0.1600" },
+  "requires": { "network": "^0.3.0", "core.display": "^1.1.0" },
+  "maturity": "alpha",
+  "default": false,
+  "capabilities": [
+    "connects the goggles to the internet through the Wi-Fi network they joined, for the VPN",
+    "lets devices on the VPN reach the services the goggles offer on Wi-Fi (can be turned off)",
+    "adds routes, a routing rule and, where the kernel has TUN, a network interface; all go when it is switched off",
+    "switches the Network mod on when it is off, and off again",
+    "sets the goggles' clock when it is more than two minutes off (can be turned off)",
+    "keeps your Tailscale login or WireGuard key in its data folder, readable by programs that run as root on the goggles"
+  ],
+  "build": {
+    "bins": {
+      "vpn": { "src": ["src/vpn.c", "src/third_party/puff.c"] },
+      "account": { "src": ["src/account.c", "src/third_party/qrcodegen.c"], "use": ["ui"] }
+    }
+  },
+  "assets": ["assets/vpnd.gz", "assets/THIRD-PARTY-NOTICES.txt"],
+  "menu": [
+    { "label": "VPN", "subtitle": "Tailscale or WireGuard over the joined Wi-Fi", "run": "vpn", "args": ["toggle"], "priority": 270, "kind": "toggle", "state": "vpn/vpn.state" },
+    { "label": "Log in to Tailscale", "subtitle": "A code for your phone, or log out", "run": "account", "priority": 271, "kind": "app" }
+  ],
+  "config": {
+    "mode": { "type": "enum", "label": "VPN type", "default": "tailscale", "options": ["tailscale", "wireguard"], "live": true, "help": "Tailscale: log in with your phone. WireGuard: uses the config file added in the web app." },
+    "inbound": { "type": "bool", "label": "Let VPN devices in", "default": true, "live": true, "help": "Devices on the VPN reach what the goggles offer on Wi-Fi, such as Screen Cast. Off: only the goggles open connections." },
+    "hostname": { "type": "string", "label": "Name in the tailnet", "default": "goggles", "live": true, "when": { "mode": "tailscale" } },
+    "authkey": { "type": "string", "label": "Auth key", "default": "", "secret": true, "live": true, "when": { "mode": "tailscale" }, "help": "Optional: logs in without a code. Used only while the goggles are logged out." },
+    "accept_routes": { "type": "bool", "label": "Use subnet routes", "default": false, "live": true, "when": { "mode": "tailscale" }, "help": "Reach networks that other devices of the tailnet share, such as your home network." },
+    "exit_node": { "type": "string", "label": "Exit node", "default": "", "live": true, "when": { "mode": "tailscale" }, "help": "Name or address of a device that the goggles' internet traffic goes through. Empty: none." },
+    "control_url": { "type": "string", "label": "Control server", "default": "", "live": true, "when": { "mode": "tailscale" }, "help": "Your own server, such as Headscale. Empty: Tailscale." },
+    "set_clock": { "type": "bool", "label": "Set the clock", "default": true, "live": true, "help": "Correct the goggles' clock from the internet when it is more than two minutes off. A VPN does not connect with a wrong clock." }
+  },
+  "data": {
+    "wg": { "label": "WireGuard config", "accept": ".conf,text/plain", "file": "wg.conf", "max_kb": 64 }
+  },
+  "home": {
+    "order": 20, "glyph": "router", "idle": "Off", "hint": "Tailscale or WireGuard", "footer": "VPN",
+    "logs": [{ "label": "VPN", "file": "vpn.log" }]
+  },
+  "page": { "status": true },
+  "web": { "panel": "web/Panel.svelte" }
+}

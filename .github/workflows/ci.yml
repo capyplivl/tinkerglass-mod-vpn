@@ -1,0 +1,91 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # The VPN itself, for the goggles: goes into the mod as assets/vpnd.gz.
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: daemon/go.mod
+          cache: false
+      - run: ./build-daemon.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: assets
+          path: assets/vpnd.gz
+          if-no-files-found: error
+  # Real tunnels between network namespaces: a phone's hotspot, a WireGuard server, a Tailscale control server.
+  daemon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: daemon/go.mod
+          cache: false
+      - run: ./build-daemon.sh "$RUNNER_TEMP/vpnd"
+      - run: go vet . && go test -c -o "$RUNNER_TEMP/daemon.test" .
+        working-directory: daemon
+      - run: sudo VPND_BIN="$RUNNER_TEMP/vpnd" "$RUNNER_TEMP/daemon.test" -test.v -test.timeout 10m
+        working-directory: daemon
+  # The platform commit has the published SDK (1.6.0): a mod built with a newer SDK does not load there.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: tinkerglass-org/tinkerglass
+          ref: b9f2300a58f50acdd68dee4bb29b892b39d9d711
+          path: platform
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: platform/mods-external/vpn
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: platform/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: platform
+      - name: Host tests
+        working-directory: platform
+        env:
+          TINKERGLASS: ${{ github.workspace }}/platform
+        run: pnpm exec tsx --test mods-external/vpn/test/vpn.test.ts
+      - name: Compatibility check (Goggles 3)
+        working-directory: platform
+        run: pnpm tg dev check --dir=mods-external/vpn --target=g3 --strict
+  build:
+    needs: assets
+    if: github.ref_type != 'tag'
+    uses: tinkerglass-org/tinkerglass/.github/workflows/mod-build.yaml@b9f2300a58f50acdd68dee4bb29b892b39d9d711
+    with:
+      assets-artifact: assets
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [test, daemon, assets]
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: tinkerglass-org/tinkerglass/.github/workflows/mod-release.yml@b9f2300a58f50acdd68dee4bb29b892b39d9d711
+    with:
+      assets-artifact: assets
